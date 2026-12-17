@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { DEMO_SEED } from "./demo-seed";
 import type { Category, Database, Establishment, MenuData, Product } from "./types";
 
 const DB_PATH = path.join(process.cwd(), "data", "db.json");
@@ -8,8 +9,15 @@ const DB_PATH = path.join(process.cwd(), "data", "db.json");
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 export async function readDb(): Promise<Database> {
-  const raw = await fs.readFile(DB_PATH, "utf-8");
-  return JSON.parse(raw) as Database;
+  try {
+    const raw = await fs.readFile(DB_PATH, "utf-8");
+    return JSON.parse(raw) as Database;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return structuredClone(DEMO_SEED);
+    }
+    throw error;
+  }
 }
 
 export async function updateDb<T>(mutate: (db: Database) => T): Promise<T> {
@@ -17,6 +25,7 @@ export async function updateDb<T>(mutate: (db: Database) => T): Promise<T> {
     const db = await readDb();
     const result = mutate(db);
     const tmp = `${DB_PATH}.tmp`;
+    await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
     await fs.writeFile(tmp, JSON.stringify(db, null, 2), "utf-8");
     await fs.rename(tmp, DB_PATH);
     return result;

@@ -19,8 +19,8 @@ Abra http://localhost:3000
 
 - Cardápio de demonstração: http://localhost:3000/brasa-burger
 - Painel do dono: http://localhost:3000/login
-  - E-mail: `dono@brasaburger.com.br`
-  - Senha: `demo1234`
+- Demonstração do painel: botão **Entrar como demonstração** na página inicial e em `/login`. Entra com um clique, sem senha, na loja de demonstração em modo somente leitura (sessão de 2 horas, campos desabilitados e escrita bloqueada no servidor). Não há credencial de demonstração para compartilhar: a loja demo não tem senha utilizável.
+- Login do dono de verdade usa o e-mail e o hash cadastrados em `data/db.json` (cadastro manual, ver "Como vender e implantar"). Sem `data/db.json`, o sistema sobe com a loja de demonstração embutida (`src/lib/demo-seed.ts`) só para leitura e vitrine.
 
 Para produção local:
 
@@ -42,6 +42,7 @@ Troque o `SESSION_SECRET` no `.env.local` por uma string longa e aleatória ante
 - Pedido mínimo validado antes de finalizar.
 - Finalização via `wa.me`: abre o WhatsApp do estabelecimento com o pedido formatado.
 - Login do dono com senha com hash (scrypt) e sessão em cookie assinado (HMAC), válido por 7 dias.
+- Botão **Entrar como demonstração** (página inicial e `/login`): sessão demo assinada de 2 horas, restrita à loja de demonstração (`DEMO_ESTABLISHMENT_SLUG`, padrão `brasa-burger`), somente leitura — todas as Server Actions de escrita recusam sessão demo antes de tocar no banco, então não precisa de reset: nada muda. Limite de 30 entradas demo por hora por IP e desligamento rápido com `DEMO_LOGIN_ENABLED=false` (some o botão e a action recusa).
 - Painel com CRUD completo de categorias e produtos, pausar/ativar produto com um clique e edição dos dados do estabelecimento (nome, slug, WhatsApp, horários, endereço, capa, taxa de entrega e pedido mínimo).
 - Isolamento por estabelecimento: o dono só enxerga e edita os dados do próprio estabelecimento.
 
@@ -54,7 +55,7 @@ cardapio-digital/
     app/
       page.tsx            página inicial
       [slug]/page.tsx     cardápio público do estabelecimento
-      login/page.tsx      login do dono
+      login/page.tsx      login do dono + botão de demonstração
       painel/page.tsx     painel do dono (CRUD)
       actions.ts          Server Actions (login, CRUD, configurações)
       layout.tsx
@@ -64,7 +65,8 @@ cardapio-digital/
     lib/
       types.ts            tipos do domínio
       store.ts            camada de dados (leitura/escrita do JSON)
-      auth.ts             senha com hash e sessão assinada
+      auth.ts             senha com hash, sessão assinada (dono/demo)
+      demo-seed.ts        loja de demonstração embutida (fallback sem data/db.json)
       format.ts           formatação de moeda e telefone
 ```
 

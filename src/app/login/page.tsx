@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { loginAction } from "@/app/actions";
+import { demoLoginAction, loginAction } from "@/app/actions";
+import { isDemoLoginEnabled } from "@/lib/auth";
 
 interface Props {
-  searchParams: Promise<{ erro?: string }>;
+  searchParams: Promise<{ erro?: string; demo?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { erro } = await searchParams;
+  const { erro, demo } = await searchParams;
+  const demoEnabled = isDemoLoginEnabled();
   return (
     <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-4">
       <div className="w-full max-w-sm rounded-3xl border border-neutral-800 bg-neutral-900 p-6">
@@ -18,6 +20,16 @@ export default async function LoginPage({ searchParams }: Props) {
         {erro && (
           <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">
             E-mail ou senha incorretos.
+          </p>
+        )}
+        {demo === "indisponivel" && (
+          <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            A demonstração está indisponível no momento.
+          </p>
+        )}
+        {demo === "limite" && (
+          <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            Muitas tentativas de demonstração. Aguarde um pouco e tente de novo.
           </p>
         )}
         <form action={loginAction} className="mt-5 space-y-3">
@@ -39,6 +51,19 @@ export default async function LoginPage({ searchParams }: Props) {
             Entrar
           </button>
         </form>
+        {demoEnabled && (
+          <div className="mt-5 border-t border-neutral-800 pt-5">
+            <form action={demoLoginAction}>
+              <button className="w-full rounded-xl border border-emerald-500/60 px-4 py-3 font-bold text-emerald-300 hover:bg-emerald-500/10">
+                Entrar como demonstração
+              </button>
+            </form>
+            <p className="mt-2 text-center text-xs text-neutral-500">
+              Um clique, sem senha. Você entra na loja de demonstração em modo somente leitura:
+              dá para ver tudo, sem alterar nada.
+            </p>
+          </div>
+        )}
         <p className="mt-5 text-center text-sm text-neutral-500">
           <Link href="/" className="hover:text-emerald-400">
             ← Voltar aos cardápios
