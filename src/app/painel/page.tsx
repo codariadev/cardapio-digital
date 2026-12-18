@@ -11,14 +11,14 @@ import {
   updateEstablishmentAction,
   updateProductAction,
 } from "@/app/actions";
-import { getSessionEstablishmentId } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { getAdminData } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 interface Props {
-  searchParams: Promise<{ salvo?: string }>;
+  searchParams: Promise<{ salvo?: string; demo?: string }>;
 }
 
 const inputClass =
@@ -26,12 +26,13 @@ const inputClass =
 const labelClass = "block text-xs font-semibold uppercase tracking-wide text-neutral-400";
 
 export default async function PainelPage({ searchParams }: Props) {
-  const establishmentId = await getSessionEstablishmentId();
-  if (!establishmentId) redirect("/login");
-  const data = await getAdminData(establishmentId);
+  const session = await getSession();
+  if (!session) redirect("/login");
+  const isDemo = session.role === "demo";
+  const data = await getAdminData(session.establishmentId);
   if (!data) redirect("/login");
   const { establishment, categories, products } = data;
-  const { salvo } = await searchParams;
+  const { salvo, demo } = await searchParams;
 
   return (
     <main className="min-h-screen bg-neutral-950">
@@ -55,11 +56,26 @@ export default async function PainelPage({ searchParams }: Props) {
           </form>
         </header>
 
-        {salvo && (
+        {salvo && !isDemo && (
           <p className="mt-5 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300">
             Alterações salvas.
           </p>
         )}
+
+        {isDemo && (
+          <div className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+            <p className="font-bold">Modo demonstração — somente leitura</p>
+            <p className="mt-1">
+              {demo === "leitura"
+                ? "Essa alteração foi bloqueada: na demonstração nada é salvo. "
+                : ""}
+              Você está vendo o painel da loja de demonstração exatamente como o dono vê, mas os
+              campos estão desabilitados e nenhuma alteração é gravada. A sessão dura 2 horas.
+            </p>
+          </div>
+        )}
+
+        <fieldset disabled={isDemo} className="m-0 min-w-0 border-0 p-0">
 
         <section className="mt-8 rounded-3xl border border-neutral-800 bg-neutral-900 p-5">
           <h2 className="text-lg font-bold text-white">Dados do estabelecimento</h2>
@@ -287,6 +303,7 @@ export default async function PainelPage({ searchParams }: Props) {
             })}
           </div>
         </section>
+        </fieldset>
       </div>
     </main>
   );

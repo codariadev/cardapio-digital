@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { demoLoginAction } from "@/app/actions";
+import { isDemoLoginEnabled } from "@/lib/auth";
 import { listEstablishments } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const establishments = await listEstablishments();
+  const demoEnabled = isDemoLoginEnabled();
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-16">
       <p className="text-sm font-bold tracking-widest text-emerald-400">CARDÁPIO DIGITAL</p>
@@ -35,12 +38,21 @@ export default async function HomePage() {
           </Link>
         ))}
       </div>
-      <p className="mt-12 text-sm text-neutral-500">
-        É dono de um estabelecimento?{" "}
-        <Link href="/login" className="font-semibold text-emerald-400 hover:underline">
-          Acesse o painel
-        </Link>
-      </p>
+      <div className="mt-12 flex flex-wrap items-center gap-4">
+        <p className="text-sm text-neutral-500">
+          É dono de um estabelecimento?{" "}
+          <Link href="/login" className="font-semibold text-emerald-400 hover:underline">
+            Acesse o painel
+          </Link>
+        </p>
+        {demoEnabled && (
+          <form action={demoLoginAction}>
+            <button className="rounded-xl border border-emerald-500/60 px-4 py-2.5 text-sm font-bold text-emerald-300 hover:bg-emerald-500/10">
+              Entrar como demonstração
+            </button>
+          </form>
+        )}
+      </div>
     </main>
   );
 }
